@@ -1,0 +1,157 @@
+{
+  "_meta": {
+    "version": "1.0",
+    "description": "All actors that emit a quality verdict — automated, AI, AND human — are first-class judges with tracked bias profile. No 'ground truth' judge exists; every judge has its own distribution of false-positives, false-negatives, and dimension preferences. The pipeline tracks pairwise agreement (Cohen's kappa) over time and surfaces judges that drift.",
+    "frozen_concept_since": "2026-06-09"
+  },
+
+  "judges": [
+    {
+      "id": "auto.build",
+      "kind": "automated",
+      "model": "tsc + npm run build",
+      "dimensions": ["build_pass", "ts_errors"],
+      "verdict_type": "binary",
+      "bias_profile": "objective for compile pass; cannot judge runtime / accessibility / taste",
+      "weight_in_panel": 1.0
+    },
+    {
+      "id": "auto.axe",
+      "kind": "automated",
+      "model": "@axe-core/playwright",
+      "dimensions": ["a11y"],
+      "verdict_type": "violation_count",
+      "bias_profile": "under-detects dynamic ARIA + intent-level a11y (e.g. screen reader narrative); over-flags decorative elements",
+      "weight_in_panel": 0.7
+    },
+    {
+      "id": "auto.lighthouse",
+      "kind": "automated",
+      "model": "lighthouse 12.x",
+      "dimensions": ["perf", "a11y", "best_practices", "seo"],
+      "verdict_type": "score_0_100",
+      "bias_profile": "over-weights initial paint; tends to reward minimal sites and penalize rich interactive ones; mobile/desktop modes diverge",
+      "weight_in_panel": 0.8
+    },
+    {
+      "id": "auto.bundle_size",
+      "kind": "automated",
+      "model": "dist size measurement",
+      "dimensions": ["perf"],
+      "verdict_type": "kb",
+      "bias_profile": "purely mechanical; cannot account for lazy loading effectiveness",
+      "weight_in_panel": 0.6
+    },
+    {
+      "id": "auto.visual_ssim",
+      "kind": "automated",
+      "model": "scikit-image SSIM vs pattern.json refs",
+      "dimensions": ["visual_taste"],
+      "verdict_type": "similarity_0_1",
+      "bias_profile": "rewards visual similarity to refs, NOT originality; high score = derivative; medium score may = appropriate inspiration",
+      "weight_in_panel": 0.4
+    },
+    {
+      "id": "auto.design_system_lint",
+      "kind": "automated",
+      "model": "AST literal scan vs design-system.json tokens",
+      "dimensions": ["brand"],
+      "verdict_type": "violation_count",
+      "bias_profile": "mechanical; reports literal violations only; cannot detect when token IS used but applied wrong",
+      "weight_in_panel": 0.9
+    },
+
+    {
+      "id": "llm.reviewer.deepseek_r1",
+      "kind": "llm",
+      "model": "ollama/deepseek-r1:14b",
+      "dimensions": ["a11y", "perf", "brand", "code_quality", "ux_taste"],
+      "verdict_type": "score_1_5_per_dim",
+      "bias_profile": "reasoner-heavy; over-emphasizes code structure; weak on visual taste because text-only",
+      "weight_in_panel": 0.5
+    },
+    {
+      "id": "llm.reviewer.qwen3_32b",
+      "kind": "llm",
+      "model": "ollama/qwen3:32b",
+      "dimensions": ["ux_taste", "code_quality"],
+      "verdict_type": "score_1_5_per_dim",
+      "bias_profile": "balanced; mild same-family agreement with executor (qwen3-coder); should NOT vote on same-feature panels with executor",
+      "weight_in_panel": 0.4
+    },
+    {
+      "id": "llm.vl_judge.qwen25_vl",
+      "kind": "vl",
+      "model": "ollama/qwen2.5-vl:7b",
+      "dimensions": ["visual_taste", "responsive"],
+      "verdict_type": "score_1_5_per_dim",
+      "bias_profile": "weak at fine layout precision; strong at color/composition reading; should be one of N=3 multi-shot judges, not solo",
+      "weight_in_panel": 0.5
+    },
+    {
+      "id": "llm.adjudicator.claude_sonnet",
+      "kind": "llm",
+      "model": "anthropic/claude-sonnet-4-6",
+      "dimensions": ["ux_taste", "code_quality", "a11y", "brand"],
+      "verdict_type": "score_1_5_per_dim",
+      "bias_profile": "balanced; slight conservatism on tasteful minimalism — tends to reward 'enough' rather than 'wow'",
+      "weight_in_panel": 0.8
+    },
+    {
+      "id": "llm.adjudicator.claude_opus",
+      "kind": "llm",
+      "model": "anthropic/claude-opus-4-7",
+      "dimensions": ["ux_taste", "code_quality", "a11y", "brand", "visual_taste"],
+      "verdict_type": "score_1_5_per_dim",
+      "bias_profile": "highest-taste model on hand; uses for 3-way tie-break only (cost-sensitive); mildly favors typography-heavy outputs",
+      "weight_in_panel": 1.0
+    },
+    {
+      "id": "llm.adjudicator.gpt5",
+      "kind": "llm",
+      "model": "openai/gpt-5",
+      "dimensions": ["ux_taste", "code_quality", "a11y", "brand"],
+      "verdict_type": "score_1_5_per_dim",
+      "bias_profile": "different family from Claude; adds independence to 3-way vote; mildly favors information-dense outputs",
+      "weight_in_panel": 0.9
+    },
+
+    {
+      "id": "human.designer",
+      "kind": "human",
+      "model": "human/designer",
+      "dimensions": ["visual_taste", "ux_taste", "brand", "responsive"],
+      "verdict_type": "score_1_5_per_dim",
+      "bias_profile": "individual taste, mood, recent project context; the designer themselves drifts over time; track this judge's profile separately",
+      "weight_in_panel": 1.0
+    },
+    {
+      "id": "human.engineer",
+      "kind": "human",
+      "model": "human/engineer",
+      "dimensions": ["code_quality", "perf", "build_pass"],
+      "verdict_type": "score_1_5_per_dim",
+      "bias_profile": "skews technical; under-weights visual taste; biased by their own framework preferences",
+      "weight_in_panel": 0.8
+    },
+    {
+      "id": "meta.prompt_equivalence",
+      "kind": "meta",
+      "model": "anthropic/claude-opus-4-7",
+      "dimensions": ["benchmark_fairness"],
+      "verdict_type": "score_0_1_per_axis",
+      "bias_profile": "judges the FAIRNESS of the test, not the output. Verifies per-model prompt variants share semantic intent. Drift signal: when its passes correlate poorly with manual prompt-review, swap checker model.",
+      "weight_in_panel": 1.0,
+      "role": "gates evaluation setup itself; without it the benchmark is biased toward whichever model the canonical prompt happens to suit"
+    },
+    {
+      "id": "human.end_user",
+      "kind": "human",
+      "model": "human/end_user",
+      "dimensions": ["ux_taste", "responsive", "visual_taste"],
+      "verdict_type": "score_1_5",
+      "bias_profile": "the gold-standard target — but each individual is noisy; high N needed before signal stabilizes",
+      "weight_in_panel": 1.2
+    }
+  ]
+}

@@ -3,12 +3,17 @@
 Actionable checklist only — no discussion. See [PLAN.md](PLAN.md) for context
 and [docs/decision-log.md](docs/decision-log.md) for the why.
 
-## Now (post-foundation polish)
+## Now (v0.3.0-beta — output quality push, continued)
 
-- [ ] Wire Researcher real Playwright scraping (dribbble + v0 + awwwards + shadcn) — replace LLM-only URL suggest. ~3 hours.
-- [ ] Wire Tier-1 axe-core + Lighthouse calls into `eval_hook.run_tier1` (currently accepts signals but Playwright axe injection: TODO).
+- [ ] Wire Tier-1 axe-core injection into `eval_hook.run_tier1` (Playwright + @axe-core/playwright). Replace stub.
+- [ ] Wire Lighthouse CLI runner into `eval_hook.run_tier1` (subprocess lighthouse + parse report.json). Replace stub.
+- [ ] Multi-resolution screenshot in `pipeline.py` (mobile 375×667, tablet 768×1024, desktop 1280×720, wide 1920×1080) — feed all to Reviewer.
+- [ ] Multi-shot N=3 Executor in parallel + VL judge ranks them. Pick winner; log losers as anti-examples.
+- [ ] Design-system AST lint post-pass (`lib/design_system_lint.py`) — parse generated `.tsx`, every color/spacing literal must match `design-system.json` token, else auto-rewrite.
+- [ ] Component decomposition gate — ≤200 LOC per file; force atom/block/page tree; refuse monolith.
+- [ ] Run `prompt_calibration.py --new-model executor` to seed initial variant for the default-local combo (smoke that the equivalence checker actually accepts the canonical-equals-itself case).
+- [ ] First real cron install: `crontab -e` + `daily.sh` 02:00 + `weekly.sh` Mon 09:00.
 - [ ] Run `regression_check.py snapshot` once after 30+ model_runs land to establish baseline.
-- [ ] First real cron install: `crontab -e` + add `daily.sh` 02:00 + `weekly.sh` Mon 09:00.
 
 ## Next (stubs → real)
 

@@ -41,6 +41,8 @@ case "$cmd" in
     regression)   "$PY" orchestrator/supervisor/regression_check.py "$@" ;;
     promote)      "$PY" orchestrator/supervisor/auto_promote.py "$@" ;;
     evolve)       "$PY" orchestrator/supervisor/evolve_champions.py "$@" ;;
+    stress)       "$PY" eval/stress_test.py "$@" ;;
+    scorecards)   "$PY" eval/scorecards.py "$@" ;;
     cron-daily)   bash orchestrator/cron/daily.sh ;;
     cron-weekly)  bash orchestrator/cron/weekly.sh ;;
     dashboard)    "$PY" eval/serve.py "$@" ;;
@@ -61,6 +63,8 @@ case "$cmd" in
         echo "  regression   Re-run champions on golden_regression set"
         echo "  promote      Run auto-promotion canaries"
         echo "  evolve       Snapshot champion state per role"
+        echo "  stress       Run stress-test corpus (--quick / --full / --difficulty)"
+        echo "  scorecards   Generate per-model + per-judge scorecards from stress runs"
         echo "  cron-daily   Run daily cron now"
         echo "  cron-weekly  Run weekly cron now"
         echo "  dashboard    Serve eval HTTP dashboard"

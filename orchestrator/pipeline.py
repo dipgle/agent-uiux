@@ -164,6 +164,29 @@ def researcher(
         breaker.record_success()
         return data
 
+    # Prefer Playwright real scrape when available; LLM-suggest is the fallback.
+    try:
+        from lib import playwright_scraper
+        playwright_scraper.scrape_to_pattern_json(
+            intent=intent, feature_id=feature_id, out_dir=out_dir,
+            n_target=6, require_recent=2,
+        )
+        data = json.loads(pattern_path.read_text())
+        if data.get("refs"):
+            breaker.record_success()
+            return data
+        devlog.log_decision("researcher", feature_id,
+                            decision="scraper_returned_empty",
+                            rationale="falling back to LLM-suggest")
+    except ImportError:
+        devlog.log_decision("researcher", feature_id,
+                            decision="playwright_missing",
+                            rationale="install: pip install playwright && playwright install chromium")
+    except Exception as exc:
+        devlog.log_decision("researcher", feature_id,
+                            decision="scraper_error",
+                            rationale=f"{type(exc).__name__}: {exc}")
+
     stack = design_system.get("stack", "React+TS")
     prompt = (
         f"Intent: {intent}\n"

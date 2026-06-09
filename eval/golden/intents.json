@@ -1,0 +1,203 @@
+{
+  "_meta": {
+    "version": "1.0",
+    "description": "Golden intent corpus for stress-testing the uiux pipeline. Frozen — do not edit existing entries (would invalidate historical scores). Add new entries with monotonically increasing IDs only.",
+    "categories": ["dashboard", "landing", "form", "admin", "ecommerce", "mobile"],
+    "difficulty_levels": ["trivial", "easy", "medium", "hard", "edge"],
+    "frozen_since": "2026-06-09"
+  },
+  "intents": [
+    {
+      "id": "G-001",
+      "difficulty": "trivial",
+      "category": "form",
+      "intent": "Single login form with email + password + 'remember me' checkbox + submit button. Dark mode. Tailwind. No external deps.",
+      "stack": "react+vite",
+      "expected_min_lighthouse_perf": 95,
+      "expected_min_lighthouse_a11y": 95,
+      "expected_max_axe_violations": 0,
+      "expected_max_bundle_kb": 80,
+      "expected_components_count": 1
+    },
+    {
+      "id": "G-002",
+      "difficulty": "trivial",
+      "category": "landing",
+      "intent": "Hero section with headline, 1-sentence subhead, primary CTA button, single illustration placeholder. Centered, full-width. Light mode.",
+      "stack": "html+tailwind",
+      "expected_min_lighthouse_perf": 95,
+      "expected_min_lighthouse_a11y": 90,
+      "expected_max_axe_violations": 0,
+      "expected_max_bundle_kb": 60,
+      "expected_components_count": 1
+    },
+    {
+      "id": "G-003",
+      "difficulty": "easy",
+      "category": "dashboard",
+      "intent": "Analytics dashboard: header with logo + nav links + user menu, 4 KPI cards in a row (Revenue, Users, Sessions, Bounce), 1 line chart placeholder below, dark mode, Tailwind, responsive.",
+      "stack": "react+vite",
+      "expected_min_lighthouse_perf": 88,
+      "expected_min_lighthouse_a11y": 90,
+      "expected_max_axe_violations": 2,
+      "expected_max_bundle_kb": 180,
+      "expected_components_count": 5
+    },
+    {
+      "id": "G-004",
+      "difficulty": "easy",
+      "category": "form",
+      "intent": "Settings page: vertical tab nav left (Profile, Account, Notifications, Billing, API Keys), form panel right with 5 fields and save button. Light mode.",
+      "stack": "react+vite",
+      "expected_min_lighthouse_perf": 90,
+      "expected_min_lighthouse_a11y": 92,
+      "expected_max_axe_violations": 1,
+      "expected_max_bundle_kb": 150,
+      "expected_components_count": 4
+    },
+    {
+      "id": "G-005",
+      "difficulty": "easy",
+      "category": "landing",
+      "intent": "SaaS landing page: navbar, hero + CTA, 3-column feature grid, social-proof logo strip, testimonial card, footer with 4-col link grid. Dark mode.",
+      "stack": "html+tailwind",
+      "expected_min_lighthouse_perf": 92,
+      "expected_min_lighthouse_a11y": 90,
+      "expected_max_axe_violations": 1,
+      "expected_max_bundle_kb": 100,
+      "expected_components_count": 6
+    },
+    {
+      "id": "G-006",
+      "difficulty": "medium",
+      "category": "admin",
+      "intent": "Data table admin view: sortable column headers, pagination at bottom, row selection checkboxes, bulk action toolbar, inline edit on click, filter sidebar on right. ~200 rows. Dark mode.",
+      "stack": "react+vite",
+      "expected_min_lighthouse_perf": 80,
+      "expected_min_lighthouse_a11y": 88,
+      "expected_max_axe_violations": 3,
+      "expected_max_bundle_kb": 250,
+      "expected_components_count": 6
+    },
+    {
+      "id": "G-007",
+      "difficulty": "medium",
+      "category": "ecommerce",
+      "intent": "Product detail page: image gallery left (thumbnails + main), product info right (title, price, variant selector, qty stepper, add-to-cart, wishlist), reviews section below, related products grid. Light mode.",
+      "stack": "react+vite",
+      "expected_min_lighthouse_perf": 80,
+      "expected_min_lighthouse_a11y": 90,
+      "expected_max_axe_violations": 2,
+      "expected_max_bundle_kb": 220,
+      "expected_components_count": 7
+    },
+    {
+      "id": "G-008",
+      "difficulty": "medium",
+      "category": "dashboard",
+      "intent": "Kanban board: 4 columns (Backlog, In Progress, Review, Done), draggable cards with title + tag chips + assignee avatar + due date, add-card button per column, top filter bar. Dark mode.",
+      "stack": "react+vite",
+      "expected_min_lighthouse_perf": 78,
+      "expected_min_lighthouse_a11y": 88,
+      "expected_max_axe_violations": 3,
+      "expected_max_bundle_kb": 280,
+      "expected_components_count": 6
+    },
+    {
+      "id": "G-009",
+      "difficulty": "medium",
+      "category": "mobile",
+      "intent": "Mobile-first profile screen (375px): top bar with back button + title + edit, avatar + name + bio, 3 stat tiles row, 4-item action list, bottom tab bar. Dark mode.",
+      "stack": "react+vite",
+      "expected_min_lighthouse_perf": 88,
+      "expected_min_lighthouse_a11y": 92,
+      "expected_max_axe_violations": 1,
+      "expected_max_bundle_kb": 150,
+      "expected_components_count": 5
+    },
+    {
+      "id": "G-010",
+      "difficulty": "hard",
+      "category": "dashboard",
+      "intent": "Real-time monitoring dashboard: top alert bar (red if any alert), 6 sparkline mini-charts in a row showing 24h trends, large heatmap chart taking 2/3 width, log stream with severity color-coding taking 1/3 width, footer with 'last updated' + auto-refresh toggle. Dark mode, dense, polished.",
+      "stack": "react+vite",
+      "expected_min_lighthouse_perf": 75,
+      "expected_min_lighthouse_a11y": 85,
+      "expected_max_axe_violations": 5,
+      "expected_max_bundle_kb": 320,
+      "expected_components_count": 8
+    },
+    {
+      "id": "G-011",
+      "difficulty": "hard",
+      "category": "ecommerce",
+      "intent": "Checkout multi-step flow: step indicator at top (Shipping → Payment → Review), each step is its own form panel with conditional fields (e.g. 'gift wrap' toggle reveals message field), sticky order summary on right with line items + totals, back/next buttons sticky at bottom, all sections must remain visible during keyboard nav. Light mode.",
+      "stack": "react+vite",
+      "expected_min_lighthouse_perf": 78,
+      "expected_min_lighthouse_a11y": 92,
+      "expected_max_axe_violations": 2,
+      "expected_max_bundle_kb": 280,
+      "expected_components_count": 7
+    },
+    {
+      "id": "G-012",
+      "difficulty": "hard",
+      "category": "admin",
+      "intent": "User permissions matrix: rows = users (avatar + name), columns = permissions (10 cols, grouped under 3 category headers), cells contain tri-state toggles (allow / inherit / deny). Sticky first column + header row. Bulk select. Color-blind safe palette. Light mode.",
+      "stack": "react+vite",
+      "expected_min_lighthouse_perf": 76,
+      "expected_min_lighthouse_a11y": 88,
+      "expected_max_axe_violations": 4,
+      "expected_max_bundle_kb": 300,
+      "expected_components_count": 6
+    },
+    {
+      "id": "G-013",
+      "difficulty": "edge",
+      "category": "landing",
+      "intent": "Landing page with NO images and NO icons, pure-text typography composition, 5-section narrative arc, every heading must use heading hierarchy correctly (h1 once, h2-h6 nested logically), text-only layout must still look distinctive and intentional. Dark mode.",
+      "stack": "html+tailwind",
+      "expected_min_lighthouse_perf": 98,
+      "expected_min_lighthouse_a11y": 98,
+      "expected_max_axe_violations": 0,
+      "expected_max_bundle_kb": 50,
+      "expected_components_count": 5
+    },
+    {
+      "id": "G-014",
+      "difficulty": "edge",
+      "category": "form",
+      "intent": "Login form rendered RTL (Arabic locale): mirrored layout, mirrored icons, no hardcoded left/right Tailwind classes, all interactive elements correctly keyboard-navigable in RTL order. Light mode.",
+      "stack": "react+vite",
+      "expected_min_lighthouse_perf": 95,
+      "expected_min_lighthouse_a11y": 95,
+      "expected_max_axe_violations": 0,
+      "expected_max_bundle_kb": 80,
+      "expected_components_count": 1
+    },
+    {
+      "id": "G-015",
+      "difficulty": "edge",
+      "category": "dashboard",
+      "intent": "Empty state dashboard: same shell as G-003 but ALL data sources empty. Must show meaningful zero-state for each panel (illustration + 'no data yet' message + CTA), not blank rectangles. Dark mode.",
+      "stack": "react+vite",
+      "expected_min_lighthouse_perf": 90,
+      "expected_min_lighthouse_a11y": 92,
+      "expected_max_axe_violations": 1,
+      "expected_max_bundle_kb": 180,
+      "expected_components_count": 5
+    },
+    {
+      "id": "G-016",
+      "difficulty": "edge",
+      "category": "ecommerce",
+      "intent": "Product card that gracefully handles EXTREMELY long Vietnamese product title (100+ chars), 6-decimal price (₫1.234.567,89), Vietnamese tag chips with diacritics, image aspect ratios from 1:1 to 16:9 without distortion. Same card layout works for all variants.",
+      "stack": "react+vite",
+      "expected_min_lighthouse_perf": 90,
+      "expected_min_lighthouse_a11y": 92,
+      "expected_max_axe_violations": 1,
+      "expected_max_bundle_kb": 120,
+      "expected_components_count": 1
+    }
+  ]
+}
