@@ -1,0 +1,93 @@
+# LiteLLM proxy config for UI/UX pipeline.
+# Boot: litellm --config infra/litellm.yaml --port 4000
+# Set env: ANTHROPIC_API_KEY, OPENAI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY
+
+model_list:
+  # ─── Tier B: Local Frontier (default) ───────────────────────────────────
+  - model_name: planner
+    litellm_params:
+      model: ollama/qwen3:32b
+      api_base: http://localhost:11434
+
+  - model_name: executor
+    litellm_params:
+      model: ollama/qwen3-coder:30b
+      api_base: http://localhost:11434
+
+  - model_name: reviewer
+    litellm_params:
+      model: ollama/deepseek-r1:14b
+      api_base: http://localhost:11434
+
+  - model_name: researcher-vision
+    litellm_params:
+      model: ollama/qwen2.5-vl:7b
+      api_base: http://localhost:11434
+
+  - model_name: researcher-text
+    litellm_params:
+      model: ollama/qwen3:8b
+      api_base: http://localhost:11434
+
+  # ─── Tier A−: Free Cloud APIs (escalation 1) ────────────────────────────
+  - model_name: executor-fallback-fast
+    litellm_params:
+      model: groq/llama-3.3-70b-versatile     # ~500 tok/s free
+      api_key: os.environ/GROQ_API_KEY
+
+  - model_name: planner-fallback-longctx
+    litellm_params:
+      model: openrouter/google/gemini-flash:free
+      api_key: os.environ/OPENROUTER_API_KEY
+
+  - model_name: reviewer-fallback
+    litellm_params:
+      model: cerebras/llama-3.3-70b           # ~2000 tok/s free
+      api_key: os.environ/CEREBRAS_API_KEY
+
+  # ─── Tier A: Strong Cloud (escalation 2) ────────────────────────────────
+  - model_name: executor-paid
+    litellm_params:
+      model: anthropic/claude-sonnet-4-6
+      api_key: os.environ/ANTHROPIC_API_KEY
+
+  - model_name: reviewer-paid
+    litellm_params:
+      model: anthropic/claude-sonnet-4-6
+      api_key: os.environ/ANTHROPIC_API_KEY
+
+  # ─── Tier S: Frontier (Adjudicator + Architect only) ────────────────────
+  - model_name: adjudicator
+    litellm_params:
+      model: anthropic/claude-opus-4-7
+      api_key: os.environ/ANTHROPIC_API_KEY
+
+  - model_name: architect
+    litellm_params:
+      model: anthropic/claude-opus-4-7
+      api_key: os.environ/ANTHROPIC_API_KEY
+
+litellm_settings:
+  # Hard cap per month
+  max_budget: 50              # USD
+  budget_duration: 30d
+
+  # Anthropic prompt caching ON (90% discount on cached tokens)
+  cache: true
+  cache_params:
+    type: redis               # or in-memory
+    host: localhost
+    port: 6379
+
+  # Retry strategy
+  num_retries: 2
+  request_timeout: 120
+
+  # Log to local sqlite (joined with devlog later)
+  callbacks: ["log_to_sqlite"]
+
+general_settings:
+  # Set LITELLM_MASTER_KEY in .env for production deploys.
+  # Local dev: leave as the placeholder below — LiteLLM accepts any string.
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: "sqlite:///./logs/litellm.sqlite"

@@ -1,0 +1,75 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+.eggs/
+build/
+dist/
+.tox/
+.coverage
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtualenv
+venv/
+.venv/
+env/
+.env
+.env.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*~
+.continue/
+
+# Workspace runner state (workspace-specific, not project artifact)
+.runner-allowlist
+.runner-hooks.sh
+.runner-hooks.sh.example
+.mcp.json
+.tmp/
+scripts/.cmd-queue/
+scripts/.cmd-results/
+
+# Pipeline outputs
+out/
+.cache/
+
+# Devlog SQLite (per-installation; contains personal session data)
+logs/
+!logs/.gitkeep
+
+# Evaluation runtime state (per-installation)
+eval/breakers.json
+eval/web_chat_quota.json
+eval/canary/
+eval/champions/
+eval/snapshots/
+eval/reports/
+eval/benchmarks/
+eval/litellm.sqlite
+
+# Memory (per-installation)
+memory/active-context.md
+memory/session-summary.md
+memory/discovered-knowledge.md
+
+# Node (in case a feature out dir gets committed accidentally)
+node_modules/
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Misc
+*.bak
+*.bak-*
+*.log

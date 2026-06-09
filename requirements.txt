@@ -1,0 +1,23 @@
+# UI/UX pipeline — Python deps.
+# Install: pip install -r requirements.txt
+# Pin loosely; agent-mv pattern.
+
+# ─── Required: orchestrator + lib core ────────────────────────────────────
+openai>=1.50.0,<3.0.0       # LiteLLM proxy speaks OpenAI protocol
+requests>=2.31.0             # supervisor/scan HTTP fetches
+
+# ─── Required: LiteLLM router ─────────────────────────────────────────────
+litellm[proxy]>=1.50.0       # /infra/litellm.yaml proxy
+redis>=5.0.0                  # litellm cache (Anthropic prompt caching)
+
+# ─── Optional: Researcher real Playwright scraping ────────────────────────
+# Comment out if you only want manual reference.json fallback.
+playwright>=1.45.0
+beautifulsoup4>=4.12.0
+lxml>=5.0.0
+
+# ─── Optional: Supervisor scan external sources ───────────────────────────
+huggingface-hub>=0.24.0      # HF trending API
+
+# ─── Optional: Eval reports ────────────────────────────────────────────────
+markdown-it-py>=3.0.0         # if you serve markdown reports via serve.py

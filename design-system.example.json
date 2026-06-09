@@ -1,0 +1,107 @@
+{
+  "name": "Example Design System",
+  "tagline": "Modern SaaS analytics — clean, fast, accessible",
+
+  "tokens": {
+    "color": {
+      "primary": "#3B82F6",
+      "primary_hover": "#2563EB",
+      "secondary": "#8B5CF6",
+      "accent": "#F59E0B",
+      "bg": "#0B0E14",
+      "bg_elevated": "#11151C",
+      "surface": "#1A1F2B",
+      "border": "#272D3A",
+      "text_primary": "#F3F4F6",
+      "text_secondary": "#9CA3AF",
+      "text_muted": "#6B7280",
+      "success": "#10B981",
+      "warning": "#F59E0B",
+      "error": "#EF4444"
+    },
+    "font": {
+      "family_body": "Inter, system-ui, -apple-system, sans-serif",
+      "family_heading": "Inter Display, Inter, sans-serif",
+      "family_mono": "JetBrains Mono, ui-monospace, monospace",
+      "size_base": "14px",
+      "size_h1": "32px",
+      "size_h2": "24px",
+      "size_h3": "18px",
+      "size_caption": "12px",
+      "weight_regular": 400,
+      "weight_medium": 500,
+      "weight_semibold": 600,
+      "weight_bold": 700,
+      "line_height_body": 1.5,
+      "line_height_heading": 1.2
+    },
+    "spacing": {
+      "unit": "4px",
+      "0": "0",
+      "1": "4px",
+      "2": "8px",
+      "3": "12px",
+      "4": "16px",
+      "6": "24px",
+      "8": "32px",
+      "12": "48px",
+      "16": "64px"
+    },
+    "radius": {
+      "sm": "4px",
+      "md": "8px",
+      "lg": "12px",
+      "xl": "16px",
+      "full": "9999px"
+    },
+    "shadow": {
+      "sm": "0 1px 2px rgba(0,0,0,0.25)",
+      "md": "0 4px 12px rgba(0,0,0,0.30)",
+      "lg": "0 12px 28px rgba(0,0,0,0.45)"
+    },
+    "motion": {
+      "duration_fast": "120ms",
+      "duration_base": "200ms",
+      "duration_slow": "400ms",
+      "easing_standard": "cubic-bezier(0.4, 0, 0.2, 1)",
+      "easing_emphatic": "cubic-bezier(0.16, 1, 0.3, 1)"
+    }
+  },
+
+  "voice": {
+    "tone": "friendly, confident, technical but not jargon-heavy",
+    "persona": "young product expert explaining to a peer",
+    "do_use": ["plain language", "active voice", "specific numbers"],
+    "do_not_use": ["passive voice", "buzzwords", "exclamation marks"]
+  },
+
+  "principles": [
+    "accessibility floor: WCAG 2.2 AA — every interactive element keyboard-reachable",
+    "performance floor: Lighthouse perf ≥80, a11y ≥90, LCP ≤2.5s",
+    "responsive: mobile-first, breakpoints at 640/768/1024/1280px",
+    "dark mode is the default; light variant must mirror the same tokens",
+    "components borderless on surface; never raised drop-shadow unless modal/popover"
+  ],
+
+  "stack": {
+    "framework": "react+vite",
+    "css": "tailwind",
+    "typescript": "strict",
+    "components": "shadcn-ui base + custom where needed",
+    "icons": "lucide-react"
+  },
+
+  "logo": {
+    "svg_path": "./assets/logo.svg",
+    "safe_area_pct": 8,
+    "preferred_position": "top-left"
+  },
+
+  "do_not_use": [
+    "competitor names",
+    "negative comparisons",
+    "stock cliché illustrations (handshake, lightbulb, rocket emoji)",
+    "gradient text (low a11y contrast)",
+    "border-radius >16px on functional UI"
+  ]
+}

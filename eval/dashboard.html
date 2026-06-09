@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>UI/UX Pipeline — Eval Dashboard</title>
+<!-- Ported from agent-mv (video) project — adapted for UI/UX pipeline -->
+<style>
+* { box-sizing: border-box; }
+body { font: 13px/1.5 ui-monospace,"Cascadia Code","Fira Code",monospace;
+       margin: 0; padding: 16px; background: #111827; color: #e5e7eb; }
+h1 { font-size: 16px; margin: 0 0 4px; color: #f9fafb; }
+.subtitle { font-size: 11px; color: #6b7280; margin: 0 0 14px; }
+.tabs { display: flex; gap: 2px; margin-bottom: 16px; border-bottom: 1px solid #1f2937; flex-wrap: wrap; }
+.tab { padding: 7px 14px; background: transparent; color: #6b7280; border: none;
+       border-bottom: 2px solid transparent; cursor: pointer; font: inherit; font-size: 12px; }
+.tab:hover { color: #d1d5db; }
+.tab.active { color: #10B981; border-bottom-color: #10B981; }
+.panel { display: none; }
+.panel.active { display: block; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+.card { background: #1f2937; border: 1px solid #374151; border-radius: 6px; padding: 14px; }
+.card h2 { font-size: 11px; margin: 0 0 10px; color: #9ca3af; text-transform: uppercase; letter-spacing: .05em; }
+.gap { height: 14px; }
+.big { font-size: 28px; font-weight: 700; color: #f9fafb; }
+.big small { font-size: 13px; color: #6b7280; font-weight: 400; }
+.meta { font-size: 11px; color: #6b7280; margin-top: 6px; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #1f2937; }
+th { color: #6b7280; font-weight: 500; }
+td code { background: #111827; padding: 1px 4px; border-radius: 3px; }
+.empty { color: #4b5563; font-style: italic; padding: 16px; text-align: center; }
+.ok { color: #10B981; }
+.warn { color: #f59e0b; }
+.fail { color: #ef4444; }
+.bar { background: #111827; height: 6px; border-radius: 3px; overflow: hidden; margin-top: 6px; }
+.bar-fill { background: #10B981; height: 100%; transition: width .3s; }
+.bar-fill.warn { background: #f59e0b; }
+.bar-fill.fail { background: #ef4444; }
+canvas { display: block; }
+svg.pie { display: block; margin: auto; }
+.kpi-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 14px; }
+@media (max-width:900px) { .kpi-grid { grid-template-columns: repeat(2,1fr); } }
+.kpi { background: #1f2937; border: 1px solid #374151; border-radius: 6px; padding: 12px 14px; }
+.kpi .label { font-size: 10px; color: #6b7280; text-transform: uppercase; margin-bottom: 4px; }
+.kpi .value { font-size: 22px; font-weight: 700; color: #f9fafb; }
+.kpi .value.accent { color: #10B981; }
+#auth-modal { display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,.75); z-index: 100; align-items: center; justify-content: center; }
+#auth-modal.visible { display: flex; }
+#auth-modal .box { background: #1f2937; border: 1px solid #374151; border-radius: 8px;
+  padding: 24px; width: 320px; max-width: 95vw; }
+#auth-modal h2 { margin: 0 0 6px; font-size: 14px; }
+#auth-modal p { color: #6b7280; font-size: 11px; margin: 0 0 14px; }
+#auth-modal input { width: 100%; background: #111827; border: 1px solid #374151; color: #f9fafb;
+  padding: 8px; border-radius: 4px; font: inherit; margin-bottom: 10px; }
+#auth-modal button { width: 100%; background: #10B981; border: 0; color: #111827;
+  padding: 8px; border-radius: 4px; cursor: pointer; font: inherit; font-weight: 700; }
+#auth-error { color: #ef4444; font-size: 11px; margin-top: 6px; display: none; }
+footer { margin-top: 20px; font-size: 11px; color: #374151; border-top: 1px solid #1f2937; padding-top: 8px; }
+</style>
+</head>
+<body>
+
+<div id="auth-modal">
+  <div class="box">
+    <h2>Eval Dashboard Auth</h2>
+    <p>Enter the value of <code>EVAL_SERVE_TOKEN</code>.</p>
+    <input type="password" id="token-input" placeholder="Bearer token" autocomplete="off">
+    <button onclick="submitToken()">Unlock</button>
+    <div id="auth-error">Invalid token.</div>
+  </div>
+</div>
+
+<h1>UI/UX Pipeline &#8212; Eval Dashboard</h1>
+<p class="subtitle">Ported from agent-mv (video) project &#8212; adapted for UI/UX pipeline &#183; sha: <span id="sha-tag">&#8212;</span> &#183; <span id="refresh-status">loading&#8230;</span></p>
+
+<div class="tabs">
+  <button class="tab active" data-panel="overview">Overview</button>
+  <button class="tab" data-panel="cost">Cost</button>
+  <button class="tab" data-panel="runs">Runs</button>
+  <button class="tab" data-panel="proposals">Proposals</button>
+  <button class="tab" data-panel="canaries">Canaries</button>
+  <button class="tab" data-panel="outcomes">Outcomes</button>
+  <button class="tab" data-panel="champions">Champions</button>
+  <button class="tab" data-panel="failures">Failures</button>
+  <button class="tab" data-panel="stale">Stale UCs</button>
+  <button class="tab" data-panel="tiers">Eval Tiers</button>
+  <button class="tab" data-panel="swaps">Swap Candidates</button>
+  <button class="tab" data-panel="breakers">Breakers</button>
+</div>
+
+<!-- Overview tab: KPI cards + burndown sparkline + role pie -->
+<div class="panel active" id="overview">
+  <div class="kpi-grid">
+    <div class="kpi"><div class="label">Total runs (MTD)</div><div class="value" id="kpi-runs">&#8212;</div></div>
+    <div class="kpi"><div class="label">Pass rate (MTD)</div><div class="value accent" id="kpi-pass">&#8212;</div></div>
+    <div class="kpi"><div class="label">Cost today</div><div class="value" id="kpi-today">&#8212;</div></div>
+    <div class="kpi"><div class="label">Cost MTD</div><div class="value" id="kpi-mtd">&#8212;</div></div>
+    <div class="kpi"><div class="label">Build pass (30d)</div><div class="value" id="kpi-build">&#8212;</div></div>
+    <div class="kpi"><div class="label">Features touched</div><div class="value" id="kpi-features">&#8212;</div></div>
+    <div class="kpi"><div class="label">Active proposals</div><div class="value" id="kpi-proposals">&#8212;</div></div>
+    <div class="kpi"><div class="label">Canaries in-flight</div><div class="value" id="kpi-canaries">&#8212;</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h2>Cost burndown vs cap (last 30 days)</h2>
+      <canvas id="burndown-chart" width="440" height="120"></canvas>
+      <div class="meta" id="burndown-meta"></div>
+    </div>
+    <div class="card">
+      <h2>Cost by role &#8212; MTD pie</h2>
+      <svg id="role-pie" class="pie" width="200" height="200" viewBox="-1 -1 2 2"></svg>
+      <div id="role-pie-legend" style="font-size:11px;margin-top:8px;color:#9ca3af;line-height:1.8"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Cost tab: budget bar + forecast + per-feature stacked bar + per-role table -->
+<div class="panel" id="cost">
+  <div class="grid2">
+    <div class="card">
+      <h2>Month-to-date budget</h2>
+      <div class="big" id="cost-spent">$&#8212;</div>
+      <div class="bar"><div class="bar-fill" id="cost-bar" style="width:0"></div></div>
+      <div class="meta" id="cost-meta"></div>
+    </div>
+    <div class="card">
+      <h2>Forecast</h2>
+      <div class="big" id="cost-proj">$&#8212;</div>
+      <div class="meta" id="cost-proj-meta"></div>
+    </div>
+  </div>
+  <div class="gap"></div>
+  <div class="card">
+    <h2>Per-feature cost stacked bar (top 20)</h2>
+    <canvas id="cpf-bar" width="700" height="110"></canvas>
+    <div class="gap"></div>
+    <table id="cpf-table">
+      <thead><tr><th>Feature</th><th>Total</th><th>Cloud</th><th>Compute</th><th>Electricity</th><th>Calls</th></tr></thead>
+      <tbody><tr><td colspan="6" class="empty">Loading&#8230;</td></tr></tbody>
+    </table>
+  </div>
+  <div class="gap"></div>
+  <div class="card">
+    <h2>Cost per role &#8212; last 30 days</h2>
+    <table id="cprd-table">
+      <thead><tr><th>Role</th><th>Day</th><th>Calls</th><th>Total</th><th>Cloud</th><th>Compute</th></tr></thead>
+      <tbody><tr><td colspan="6" class="empty">Loading&#8230;</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Runs tab: paginated model_runs with role/feature filter -->
+<div class="panel" id="runs">
+  <div class="card">
+    <h2>Model runs &#8212; recent 50</h2>
+    <div style="margin-bottom:8px;font-size:11px;color:#6b7280">
+      role <input id="filter-role" placeholder="architect" style="background:#111827;border:1px solid #374151;color:#f9fafb;padding:3px 6px;border-radius:3px;font:inherit;width:110px">
+      feature <input id="filter-feat" placeholder="UC-001" style="background:#111827;border:1px solid #374151;color:#f9fafb;padding:3px 6px;border-radius:3px;font:inherit;width:90px">
+      <button onclick="loadRuns()" style="background:#10B981;border:0;color:#111827;padding:3px 10px;border-radius:3px;cursor:pointer;font:inherit">Go</button>
+    </div>
+    <table id="runs-table">
+      <thead><tr><th>Time</th><th>Role</th><th>Feature</th><th>Model</th><th>Tier</th><th>ms</th><th>Cost</th><th>Pass</th><th>Iters</th></tr></thead>
+      <tbody><tr><td colspan="9" class="empty">Loading&#8230;</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Proposals tab: pending queue sorted by priority -->
+<div class="panel" id="proposals">
+  <div class="card">
+    <h2>Pending proposals (sorted by priority)</h2>
+    <table id="proposals-table">
+      <thead><tr><th>ID</th><th>Title</th><th>Category</th><th>Risk</th><th>Cost delta</th><th>Build delta</th><th>Auto?</th></tr></thead>
+      <tbody><tr><td colspan="7" class="empty">No pending proposals</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Canaries tab: in-flight canary trials -->
+<div class="panel" id="canaries">
+  <div class="card">
+    <h2>Canary trials in-flight</h2>
+    <table id="canaries-table">
+      <thead><tr><th>Proposal</th><th>Traffic %</th><th>Days</th><th>Verdict</th><th>Started</th></tr></thead>
+      <tbody><tr><td colspan="5" class="empty">No active canaries</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Outcomes tab: Lighthouse + axe ground truth -->
+<div class="panel" id="outcomes">
+  <div class="card">
+    <h2>Recent outcomes &#8212; Lighthouse + axe (UI/UX metrics)</h2>
+    <table id="outcomes-table">
+      <thead><tr><th>Feature</th><th>Lighthouse</th><th>Perf</th><th>A11y</th><th>Axe violations</th><th>Build</th><th>Bundle KB</th><th>TS errors</th><th>Fetched</th></tr></thead>
+      <tbody><tr><td colspan="9" class="empty">No outcome data yet &#8212; run outcome checker after deploy</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Champions tab: latest champion per role -->
+<div class="panel" id="champions">
+  <div class="card">
+    <h2>Champion snapshot per role</h2>
+    <p style="font-size:11px;color:#6b7280;margin:0 0 10px">Latest model elected champion by the supervisor. 0 rows until champion_snapshot events are emitted.</p>
+    <table id="champions-table">
+      <thead><tr><th>Role</th><th>Model</th><th>Tier</th><th>Pass rate</th><th>Avg cost</th><th>Sample N</th><th>Snapshot at</th></tr></thead>
+      <tbody><tr><td colspan="7" class="empty">No champion snapshots yet</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Failures tab: recent_failures view -->
+<div class="panel" id="failures">
+  <div class="card">
+    <h2>Recent failures &#8212; accepted=0, last 7 days</h2>
+    <table id="failures-table">
+      <thead><tr><th>Time</th><th>Role</th><th>Feature</th><th>Model</th><th>Tier</th><th>ms</th><th>Cost</th></tr></thead>
+      <tbody><tr><td colspan="7" class="empty">No failures in last 7 days</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Stale UCs tab -->
+<div class="panel" id="stale">
+  <div class="card">
+    <h2>Stale use cases &#8212; 14+ days idle</h2>
+    <table id="stale-table">
+      <thead><tr><th>UC</th><th>Title</th><th>Status</th><th>Actor</th><th>Days idle</th><th>Last activity</th></tr></thead>
+      <tbody><tr><td colspan="6" class="empty">No stale UCs</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Eval Tiers tab: score distribution histograms + drill-down -->
+<div class="panel" id="tiers">
+  <div class="grid3">
+    <div class="card">
+      <h2>Tier 1 &#8212; last 50</h2>
+      <table id="tier1-table">
+        <thead><tr><th>Feature</th><th>Dimension</th><th>Score</th><th>Pass</th></tr></thead>
+        <tbody><tr><td colspan="4" class="empty">No tier-1 data</td></tr></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>Tier 2 &#8212; last 50</h2>
+      <table id="tier2-table">
+        <thead><tr><th>Feature</th><th>Dimension</th><th>Score</th><th>Pass</th></tr></thead>
+        <tbody><tr><td colspan="4" class="empty">No tier-2 data</td></tr></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>Tier 3 &#8212; last 50</h2>
+      <table id="tier3-table">
+        <thead><tr><th>Feature</th><th>Dimension</th><th>Score</th><th>Pass</th></tr></thead>
+        <tbody><tr><td colspan="4" class="empty">No tier-3 data</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="gap"></div>
+  <div class="card">
+    <h2>Score distribution histogram &#8212; pass rate by tier</h2>
+    <canvas id="tier-hist" width="600" height="80"></canvas>
+  </div>
+  <div class="gap"></div>
+  <div class="card">
+    <h2>Feature drill-down (runs + outcomes + eval_tier1/2/3 + cost)</h2>
+    <div style="margin-bottom:8px;font-size:11px;color:#6b7280">
+      feature_id <input id="drilldown-id" placeholder="UC-001" style="background:#111827;border:1px solid #374151;color:#f9fafb;padding:3px 6px;border-radius:3px;font:inherit;width:120px">
+      <button onclick="loadFeature()" style="background:#10B981;border:0;color:#111827;padding:3px 10px;border-radius:3px;cursor:pointer;font:inherit">Load</button>
+    </div>
+    <div id="drilldown-result" class="empty">Enter a feature_id above</div>
+  </div>
+</div>
+
+<!-- Swap Candidates tab -->
+<div class="panel" id="swaps">
+  <div class="card">
+    <h2>Swap candidates</h2>
+    <table id="swaps-table">
+      <thead><tr><th>Role</th><th>Incumbent</th><th>Challenger</th><th>Metric</th><th>Delta</th><th>N</th><th>Status</th><th>Reason</th></tr></thead>
+      <tbody><tr><td colspan="8" class="empty">No swap candidates</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Breakers tab -->
+<div class="panel" id="breakers">
+  <div class="card">
+    <h2>Circuit breaker events &#8212; last 30 days</h2>
+    <table id="breakers-table">
+      <thead><tr><th>Time</th><th>Role</th><th>Model</th><th>Action</th><th>Fail N</th><th>Reason</th></tr></thead>
+      <tbody><tr><td colspan="6" class="empty">No breaker events</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<footer>uiux pipeline / <span id="footer-sha">&#8212;</span> &#183; auto-refresh every 30s &#183; <button onclick="stopRefresh()" style="background:none;border:none;color:#6b7280;cursor:pointer;font:inherit;padding:0">stop</button></footer>
+
+<script>
+document.querySelectorAll('.tab').forEach(function(b) {
+  b.onclick = function() {
+    document.querySelectorAll('.tab').forEach(function(x) { x.classList.remove('active'); });
+    document.querySelectorAll('.panel').forEach(function(x) { x.classList.remove('active'); });
+    b.classList.add('active');
+    document.getElementById(b.dataset.panel).classList.add('active');
+  };
+});
+
+var AUTH_KEY = 'uiux_eval_token';
+function getToken() { return sessionStorage.getItem(AUTH_KEY) || ''; }
+function setToken(t) { sessionStorage.setItem(AUTH_KEY, t); }
+function showAuth() { document.getElementById('auth-modal').classList.add('visible'); document.getElementById('token-input').focus(); }
+function hideAuth() { document.getElementById('auth-modal').classList.remove('visible'); document.getElementById('auth-error').style.display = 'none'; }
+
+async function submitToken() {
+  var t = document.getElementById('token-input').value.trim();
+  if (!t) return;
+  var r = await fetch('/health', { headers: { 'Authorization': 'Bearer ' + t } }).catch(function() { return null; });
+  if (r && r.ok) { setToken(t); hideAuth(); tick(); }
+  else { document.getElementById('auth-error').style.display = 'block'; }
+}
+document.getElementById('token-input').addEventListener('keydown', function(e) { if (e.key === 'Enter') submitToken(); });
+
+async function api(path) {
+  var token = getToken();
+  var headers = token ? { 'Authorization': 'Bearer ' + token } : {};
+  try {
+    var r = await fetch(path, { headers: headers });
+    if (r.status === 401) { showAuth(); return null; }
+    return r.ok ? await r.json() : null;
+  } catch(e) { return null; }
+}
+
+function fmtUsd(usd) { return usd == null ? '&#8212;' : '$' + Number(usd).toFixed(4); }
+function fmtPct(v) { return v == null ? '&#8212;' : (Number(v) * 100).toFixed(1) + '%'; }
+function fmtTs(s) { return (s || '').slice(0, 16).replace('T', ' '); }
+function fmtPass(v) { return v == 1 ? '<span class="ok">PASS</span>' : v == 0 ? '<span class="fail">FAIL</span>' : '&#8212;'; }
+
+function renderOverview(d) {
+  if (!d) return;
+  var pr = Number(d.pass_rate_mtd || 0);
+  var prCls = pr >= 0.7 ? 'ok' : pr >= 0.5 ? 'warn' : 'fail';
+  document.getElementById('kpi-runs').textContent = d.total_runs_mtd != null ? d.total_runs_mtd : '&#8212;';
+  document.getElementById('kpi-pass').innerHTML = '<span class="' + prCls + '">' + fmtPct(d.pass_rate_mtd) + '</span>';
+  document.getElementById('kpi-today').textContent = fmtUsd(d.cost_today_usd);
+  document.getElementById('kpi-mtd').textContent = fmtUsd(d.cost_mtd_usd);
+  var bp = Number(d.build_pass_rate_30d || 0);
+  var bpCls = bp >= 0.7 ? 'ok' : bp >= 0.4 ? 'warn' : 'fail';
+  document.getElementById('kpi-build').innerHTML = '<span class="' + bpCls + '">' + fmtPct(d.build_pass_rate_30d) + '</span>';
+  document.getElementById('kpi-features').textContent = d.features_touched_mtd != null ? d.features_touched_mtd : '&#8212;';
+  document.getElementById('kpi-proposals').textContent = d.active_proposals != null ? d.active_proposals : '&#8212;';
+  document.getElementById('kpi-canaries').textContent = d.in_flight_canaries != null ? d.in_flight_canaries : '&#8212;';
+}
+
+function drawBurndown(rows, cap) {
+  var canvas = document.getElementById('burndown-chart');
+  if (!canvas) return;
+  var W = canvas.width, H = canvas.height, ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, W, H);
+  if (!rows || !rows.length) return;
+  var sorted = rows.slice().sort(function(a, b) { return a.day > b.day ? 1 : -1; });
+  var cum = 0;
+  var pts = sorted.map(function(r) { cum += (r.total_usd || 0); return cum; });
+  var maxV = Math.max(cap || 0, Math.max.apply(null, pts), 0.001);
+  var pad = { t:8, r:8, b:20, l:48 };
+  var iW = W - pad.l - pad.r, iH = H - pad.t - pad.b;
+  function xp(i) { return pad.l + (i / (pts.length - 1 || 1)) * iW; }
+  function yp(v) { return pad.t + iH - (v / maxV) * iH; }
+  if (cap > 0) {
+    ctx.strokeStyle = '#374151'; ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.moveTo(pad.l, yp(cap)); ctx.lineTo(pad.l + iW, yp(cap)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#6b7280'; ctx.font = '10px ui-monospace';
+    ctx.fillText('cap $' + cap.toFixed(0), pad.l + 2, yp(cap) - 3);
+  }
+  ctx.fillStyle = 'rgba(16,185,129,0.12)';
+  ctx.beginPath(); ctx.moveTo(xp(0), yp(0));
+  pts.forEach(function(v, i) { ctx.lineTo(xp(i), yp(v)); });
+  ctx.lineTo(xp(pts.length - 1), yp(0)); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#10B981'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  pts.forEach(function(v, i) { if (i === 0) ctx.moveTo(xp(i), yp(v)); else ctx.lineTo(xp(i), yp(v)); });
+  ctx.stroke();
+  ctx.fillStyle = '#6b7280'; ctx.font = '10px ui-monospace';
+  ctx.fillText(sorted[0].day.slice(5), pad.l, H - 4);
+  if (sorted.length > 1) ctx.fillText(sorted[sorted.length - 1].day.slice(5), xp(sorted.length - 1) - 20, H - 4);
+  ctx.fillText('$0', 2, H - pad.b);
+  ctx.fillText('$' + maxV.toFixed(1), 2, pad.t + 10);
+}
+
+var PIE_COLORS = ['#10B981','#3b82f6','#f59e0b','#ef4444','#8b5cf6','#ec4899','#06b6d4','#84cc16'];
+
+function drawRolePie(rows) {
+  var svg = document.getElementById('role-pie');
+  var legend = document.getElementById('role-pie-legend');
+  if (!svg || !rows || !rows.length) return;
+  var totals = {};
+  rows.forEach(function(r) { totals[r.role] = (totals[r.role] || 0) + (r.total_usd || 0); });
+  var entries = Object.entries(totals).filter(function(e) { return e[1] > 0; }).sort(function(a, b) { return b[1] - a[1]; });
+  if (!entries.length) return;
+  var total = entries.reduce(function(s, e) { return s + e[1]; }, 0);
+  var angle = -Math.PI / 2;
+  svg.innerHTML = entries.map(function(entry, i) {
+    var val = entry[1];
+    var sweep = (val / total) * 2 * Math.PI;
+    var x1 = Math.cos(angle), y1 = Math.sin(angle);
+    var x2 = Math.cos(angle + sweep), y2 = Math.sin(angle + sweep);
+    var large = sweep > Math.PI ? 1 : 0;
+    var color = PIE_COLORS[i % PIE_COLORS.length];
+    var seg = sweep >= 2 * Math.PI - 0.001
+      ? '<circle cx="0" cy="0" r="1" fill="' + color + '"/>'
+      : '<path d="M0,0 L' + x1.toFixed(4) + ',' + y1.toFixed(4) + ' A1,1,0,' + large + ',1,' + x2.toFixed(4) + ',' + y2.toFixed(4) + ' Z" fill="' + color + '" opacity=".85"/>';
+    angle += sweep;
+    return seg;
+  }).join('');
+  legend.innerHTML = entries.map(function(e, i) {
+    return '<span style="color:' + PIE_COLORS[i % PIE_COLORS.length] + '">' + e[0] + '</span> ' + fmtUsd(e[1]) + ' ';
+  }).join('&nbsp;');
+}
+
+function drawCpfBar(rows) {
+  var canvas = document.getElementById('cpf-bar');
+  if (!canvas || !rows || !rows.length) return;
+  var W = canvas.width, H = canvas.height, ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, W, H);
+  var top = rows.slice(0, 20);
+  var maxV = Math.max.apply(null, top.map(function(r) { return r.total_usd || 0; }).concat([0.001]));
+  var bw = W / top.length;
+  top.forEach(function(r, i) {
+    var tot = r.total_usd || 0, cl = r.cloud_usd || 0, co = r.compute_usd || 0, el = r.electricity_usd || 0;
+    var rest = Math.max(0, tot - cl - co - el);
+    var x = i * bw + 2, w = bw - 4, y = H - 16;
+    var segs = [{v:cl,c:'#10B981'},{v:co,c:'#3b82f6'},{v:el,c:'#f59e0b'},{v:rest,c:'#6b7280'}];
+    segs.forEach(function(s) {
+      var bh = (s.v / maxV) * (H - 20);
+      if (bh > 0) { y -= bh; ctx.fillStyle = s.c; ctx.fillRect(x, y, w, bh); }
+    });
+    ctx.fillStyle = '#6b7280'; ctx.font = '9px ui-monospace';
+    ctx.save(); ctx.translate(x + w / 2, H - 2); ctx.rotate(-Math.PI / 4);
+    ctx.fillText((r.feature_id || '?').slice(0, 8), 0, 0); ctx.restore();
+  });
+}
+
+function renderCostRollup(d) {
+  if (!d) return;
+  var spent = d.spent_usd || 0, cap = d.cap_usd || 50;
+  var pct = (spent / cap * 100).toFixed(1);
+  var cls = pct > 90 ? 'fail' : pct > 75 ? 'warn' : '';
+  document.getElementById('cost-spent').innerHTML = '<span class="' + cls + '">$' + spent.toFixed(4) + '</span> <small>/ $' + cap + ' cap &#8212; ' + pct + '%</small>';
+  var bar = document.getElementById('cost-bar');
+  bar.style.width = Math.min(100, pct) + '%';
+  bar.className = 'bar-fill' + (cls ? ' ' + cls : '');
+  document.getElementById('cost-meta').textContent = d.calls + ' calls \xb7 ' + d.features + ' features \xb7 $' + (d.daily_rate_usd || 0).toFixed(4) + '/day';
+  var proj = d.monthly_projection_usd || 0;
+  var projCls = proj > cap ? 'fail' : proj > cap * 0.9 ? 'warn' : '';
+  document.getElementById('cost-proj').innerHTML = '<span class="' + projCls + '">$' + proj.toFixed(4) + '</span> <small>projected month-end</small>';
+  var eta = d.eta_days_to_cap;
+  document.getElementById('cost-proj-meta').textContent = '$' + (d.daily_rate_usd || 0).toFixed(4) + '/day \xb7 ' + (d.days_remaining || 0) + ' days left' + (eta != null ? ' \xb7 cap in ~' + Math.round(eta) + 'd' : '');
+}
+
+function renderCpf(rows) {
+  var tb = document.querySelector('#cpf-table tbody');
+  if (!rows || !rows.length) { tb.innerHTML = '<tr><td colspan="6" class="empty">No data</td></tr>'; return; }
+  tb.innerHTML = rows.map(function(r) {
+    return '<tr><td><code>' + r.feature_id + '</code></td><td>' + fmtUsd(r.total_usd) + '</td><td>' + fmtUsd(r.cloud_usd) + '</td><td>' + fmtUsd(r.compute_usd) + '</td><td>' + fmtUsd(r.electricity_usd) + '</td><td>' + r.n_calls + '</td></tr>';
+  }).join('');
+}
+
+function renderCprd(rows) {
+  var tb = document.querySelector('#cprd-table tbody');
+  if (!rows || !rows.length) { tb.innerHTML = '<tr><td colspan="6" class="empty">No data</td></tr>'; return; }
+  tb.innerHTML = rows.slice(0, 50).map(function(r) {
+    return '<tr><td><code>' + r.role + '</code></td><td>' + r.day + '</td><td>' + r.n_calls + '</td><td>' + fmtUsd(r.total_usd) + '</td><td>' + fmtUsd(r.cloud_usd) + '</td><td>' + fmtUsd(r.compute_usd) + '</td></tr>';
+  }).join('');
+}
+
+async function loadRuns() {
+  var role = document.getElementById('filter-role').value.trim();
+  var feat = document.getElementById('filter-feat').value.trim();
+  var url = '/eval/runs?limit=50';
+  if (role) url += '&role=' + encodeURIComponent(role);
+  if (feat) url += '&feature_id=' + encodeURIComponent(feat);
+  var rows = await api(url);
+  var tb = document.querySelector('#runs-table tbody');
+  if (!rows || !rows.length) { tb.innerHTML = '<tr><td colspan="9" class="empty">No runs</td></tr>'; return; }
+  tb.innerHTML = rows.map(function(r) {
+    return '<tr><td>' + fmtTs(r.ts) + '</td><td><code>' + (r.role || '?') + '</code></td><td><code>' + (r.feature_id || '') + '</code></td><td><code>' + (r.model || '?') + '</code></td><td>' + (r.tier || '?') + '</td><td>' + (r.latency_ms != null ? r.latency_ms : '&#8212;') + '</td><td>' + fmtUsd(r.cost_usd) + '</td><td>' + fmtPass(r.accepted) + '</td><td>' + (r.iter != null ? r.iter : '&#8212;') + '</td></tr>';
+  }).join('');
+}
+
+function renderProposals(rows) {
+  var tb = document.querySelector('#proposals-table tbody');
+  if (!rows || !rows.length) { tb.innerHTML = '<tr><td colspan="7" class="empty">No pending proposals</td></tr>'; return; }
+  tb.innerHTML = rows.map(function(r) {
+    var rc = r.risk === 'low' ? 'ok' : r.risk === 'high' ? 'fail' : 'warn';
+    return '<tr><td><code>' + (r.proposal_id || r.id) + '</code></td><td>' + (r.title || '?') + '</td><td>' + (r.category || '?') + '</td><td class="' + rc + '">' + (r.risk || '?') + '</td><td>' + (r.cost_delta_usd != null ? fmtUsd(r.cost_delta_usd) : '&#8212;') + '</td><td>' + (r.build_pass_delta_pct != null ? r.build_pass_delta_pct + '%' : '&#8212;') + '</td><td>' + (r.auto_promotable ? '<span class="ok">yes</span>' : '&#8212;') + '</td></tr>';
+  }).join('');
+}
+
+function renderCanaries(rows) {
+  var tb = document.querySelector('#canaries-table tbody');
+  if (!rows || !rows.length) { tb.innerHTML = '<tr><td colspan="5" class="empty">No active canaries</td></tr>'; return; }
+  tb.innerHTML = rows.map(function(r) {
+    var v = r.verdict || '?';
+    var cls = v === 'pass' ? 'ok' : v === 'fail' ? 'fail' : 'warn';
+    return '<tr><td><code>' + (r.proposal_id || '?') + '</code></td><td>' + (r.traffic_pct != null ? r.traffic_pct + '%' : '&#8212;') + '</td><td>' + (r.days != null ? r.days + 'd' : '&#8212;') + '</td><td class="' + cls + '">' + v + '</td><td>' + fmtTs(r.ts) + '</td></tr>';
+  }).join('');
+}
+
+function renderOutcomes(rows) {
+  var tb = document.querySelector('#outcomes-table tbody');
+  if (!rows || !rows.length) { tb.innerHTML = '<tr><td colspan="9" class="empty">No outcome data yet</td></tr>'; return; }
+  tb.innerHTML = rows.map(function(r) {
+    var lh = r.lighthouse_score;
+    var lhC = lh >= 90 ? 'ok' : lh >= 70 ? 'warn' : lh != null ? 'fail' : '';
+    var axe = r.axe_violations;
+    var axeC = axe === 0 ? 'ok' : axe < 5 ? 'warn' : 'fail';
+    return '<tr><td><code>' + r.feature_id + '</code></td><td class="' + lhC + '">' + (lh != null ? lh : '&#8212;') + '</td><td>' + (r.lighthouse_perf != null ? r.lighthouse_perf : '&#8212;') + '</td><td>' + (r.lighthouse_a11y != null ? r.lighthouse_a11y : '&#8212;') + '</td><td class="' + axeC + '">' + (axe != null ? axe : '&#8212;') + '</td><td>' + fmtPass(r.build_pass) + '</td><td>' + (r.bundle_kb != null ? r.bundle_kb : '&#8212;') + '</td><td>' + (r.ts_errors != null ? r.ts_errors : '&#8212;') + '</td><td>' + fmtTs(r.fetched_at) + '</td></tr>';
+  }).join('');
+}
+
+function renderChampions(rows) {
+  var tb = document.querySelector('#champions-table tbody');
+  if (!rows || !rows.length) { tb.innerHTML = '<tr><td colspan="7" class="empty">No champion snapshots yet</td></tr>'; return; }
+  tb.innerHTML = rows.map(function(r) {
+    var pc = (r.pass_rate || 0) >= 0.7 ? 'ok' : 'warn';
+    return '<tr><td><code>' + r.role + '</code></td><td><code>' + (r.model || '?') + '</code></td><td>' + (r.tier || '?') + '</td><td class="' + pc + '">' + fmtPct(r.pass_rate) + '</td><td>' + fmtUsd(r.avg_cost_usd) + '</td><td>' + (r.sample_n != null ? r.sample_n : '&#8212;') + '</td><td>' + fmtTs(r.snapshot_at) + '</td></tr>';
+  }).join('');
+}
+
+function renderFailures(rows) {
+  var tb = document.querySelector('#failures-table tbody');
+  if (!rows || !rows.length) { tb.innerHTML = '<tr><td colspan="7" class="empty">No failures in last 7 days</td></tr>'; return; }
+  tb.innerHTML = rows.map(function(r) {
+    return '<tr><td>' + fmtTs(r.ts) + '</td><td><code>' + (r.role || '?') + '</code></td><td><code>' + (r.feature_id || '') + '</code></td><td><code>' + (r.model || '?') + '</code></td><td>' + (r.tier || '?') + '</td><td>' + (r.latency_ms != null ? r.latency_ms : '&#8212;') + '</td><td>' + fmtUsd(r.cost_usd) + '</td></tr>';
+  }).join('');
+}
+
+function renderStale(rows) {
+  var tb = document.querySelector('#stale-table tbody');
+  if (!rows || !rows.length) { tb.innerHTML = '<tr><td colspan="6" class="empty">No stale UCs</td></tr>'; return; }
+  tb.innerHTML = rows.map(function(r) {
+    var ic = r.days_idle > 30 ? 'fail' : r.days_idle > 21 ? 'warn' : 'ok';
+    return '<tr><td><code>' + r.id + '</code></td><td>' + (r.title || '?') + '</td><td>' + (r.status || '?') + '</td><td>' + (r.actor || '?') + '</td><td class="' + ic + '">' + r.days_idle + 'd</td><td>' + fmtTs(r.last_activity) + '</td></tr>';
+  }).join('');
+}
+
+function renderTierTable(rows, tbId) {
+  var tb = document.querySelector('#' + tbId + ' tbody');
+  if (!rows || !rows.length) { tb.innerHTML = '<tr><td colspan="4" class="empty">No data</td></tr>'; return; }
+  tb.innerHTML = rows.map(function(r) {
+    return '<tr><td><code>' + (r.feature_id || '?') + '</code></td><td>' + (r.dimension || '?') + '</td><td>' + (r.score != null ? Number(r.score).toFixed(2) : '&#8212;') + '</td><td>' + fmtPass(r.pass) + '</td></tr>';
+  }).join('');
+}
+
+function drawTierHist(t1, t2, t3) {
+  var canvas = document.getElementById('tier-hist');
+  if (!canvas) return;
+  var W = canvas.width, H = canvas.height, ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, W, H);
+  var tiers = [{label:'Tier 1',rows:t1},{label:'Tier 2',rows:t2},{label:'Tier 3',rows:t3}];
+  var pad = 48, bw = (W - pad * 2) / tiers.length, innerH = H - 24;
+  tiers.forEach(function(tier, i) {
+    if (!tier.rows || !tier.rows.length) return;
+    var pr = tier.rows.filter(function(r) { return r.pass === 1; }).length / tier.rows.length;
+    var bh = pr * innerH;
+    var x = pad + i * bw + bw * 0.1, w = bw * 0.8;
+    ctx.fillStyle = '#111827'; ctx.fillRect(x, 0, w, innerH);
+    ctx.fillStyle = pr >= 0.7 ? '#10B981' : pr >= 0.5 ? '#f59e0b' : '#ef4444';
+    ctx.fillRect(x, innerH - bh, w, bh);
+    ctx.fillStyle = '#9ca3af'; ctx.font = '11px ui-monospace'; ctx.textAlign = 'center';
+    ctx.fillText(tier.label, x + w / 2, H - 4);
+    ctx.fillStyle = '#f9fafb';
+    ctx.fillText((pr * 100).toFixed(0) + '%', x + w / 2, Math.max(innerH - bh - 4, 14));
+    ctx.textAlign = 'left';
+  });
+}
+
+async function loadFeature() {
+  var fid = document.getElementById('drilldown-id').value.trim();
+  if (!fid) return;
+  var d = await api('/eval/feature/' + encodeURIComponent(fid));
+  var el = document.getElementById('drilldown-result');
+  if (!d) { el.textContent = 'No data for ' + fid; el.className = 'empty'; return; }
+  el.className = '';
+  var cost = d.cost || {};
+  var runRows = (d.runs || []).slice(0, 10).map(function(r) {
+    return '<tr><td><code>' + r.role + '</code></td><td>' + (r.model || '?') + '</td><td>' + (r.latency_ms || '&#8212;') + '</td><td>' + fmtUsd(r.cost_usd) + '</td><td>' + fmtPass(r.accepted) + '</td></tr>';
+  }).join('') || '<tr><td colspan="5" class="empty">none</td></tr>';
+  var outRows = (d.outcomes || []).slice(0, 5).map(function(r) {
+    return '<tr><td>' + (r.lighthouse_score || '&#8212;') + '</td><td>' + (r.axe_violations || '&#8212;') + '</td><td>' + fmtPass(r.build_pass) + '</td></tr>';
+  }).join('') || '<tr><td colspan="3" class="empty">none</td></tr>';
+  var allTier = (d.eval_tier1 || []).map(function(r) { return Object.assign({}, r, {_t:'T1'}); })
+    .concat((d.eval_tier2 || []).map(function(r) { return Object.assign({}, r, {_t:'T2'}); }))
+    .concat((d.eval_tier3 || []).map(function(r) { return Object.assign({}, r, {_t:'T3'}); }));
+  var tierRows = allTier.slice(0, 12).map(function(r) {
+    return '<tr><td>' + r._t + '</td><td>' + (r.dimension || '?') + '</td><td>' + (r.score != null ? Number(r.score).toFixed(2) : '&#8212;') + '</td><td>' + fmtPass(r.pass) + '</td></tr>';
+  }).join('') || '<tr><td colspan="4" class="empty">none</td></tr>';
+  el.innerHTML = '<div style="margin-bottom:8px"><strong>Cost:</strong> ' + fmtUsd(cost.total_usd) + ' total (' + (cost.n_calls || 0) + ' calls)</div>' +
+    '<div class="grid3">' +
+    '<div><strong style="font-size:11px;color:#9ca3af">Runs</strong><table style="margin-top:4px"><thead><tr><th>Role</th><th>Model</th><th>ms</th><th>Cost</th><th>Pass</th></tr></thead><tbody>' + runRows + '</tbody></table></div>' +
+    '<div><strong style="font-size:11px;color:#9ca3af">Outcomes</strong><table style="margin-top:4px"><thead><tr><th>Lighthouse</th><th>Axe</th><th>Build</th></tr></thead><tbody>' + outRows + '</tbody></table></div>' +
+    '<div><strong style="font-size:11px;color:#9ca3af">Eval tiers</strong><table style="margin-top:4px"><thead><tr><th>Tier</th><th>Dim</th><th>Score</th><th>Pass</th></tr></thead><tbody>' + tierRows + '</tbody></table></div>' +
+    '</div>';
+}
+
+function renderSwaps(rows) {
+  var tb = document.querySelector('#swaps-table tbody');
+  if (!rows || !rows.length) { tb.innerHTML = '<tr><td colspan="8" class="empty">No swap candidates</td></tr>'; return; }
+  tb.innerHTML = rows.map(function(r) {
+    var st = r.status || '?';
+    var cls = st === 'promoted' ? 'ok' : st === 'rejected' ? 'fail' : 'warn';
+    return '<tr><td><code>' + (r.role || '?') + '</code></td><td><code>' + (r.incumbent || '?') + '</code></td><td><code>' + (r.challenger || '?') + '</code></td><td>' + (r.primary_metric || '?') + '</td><td>' + (r.delta_pct != null ? r.delta_pct.toFixed(1) + '%' : '&#8212;') + '</td><td>' + (r.sample_n != null ? r.sample_n : '&#8212;') + '</td><td class="' + cls + '">' + st + '</td><td>' + (r.reason || '&#8212;') + '</td></tr>';
+  }).join('');
+}
+
+function renderBreakers(rows) {
+  var tb = document.querySelector('#breakers-table tbody');
+  if (!rows || !rows.length) { tb.innerHTML = '<tr><td colspan="6" class="empty">No breaker events</td></tr>'; return; }
+  tb.innerHTML = rows.map(function(r) {
+    var ac = r.action === 'open' ? 'fail' : 'ok';
+    return '<tr><td>' + fmtTs(r.ts) + '</td><td><code>' + (r.role || '?') + '</code></td><td><code>' + (r.model || '?') + '</code></td><td class="' + ac + '">' + (r.action || '?') + '</td><td>' + (r.fail_n != null ? r.fail_n : '&#8212;') + '</td><td>' + (r.reason || '&#8212;') + '</td></tr>';
+  }).join('');
+}
+
+var _refreshTimer = null;
+
+async function tick() {
+  document.getElementById('refresh-status').textContent = 'refreshing…';
+  var res = await Promise.all([
+    api('/eval/overview'),       // 0
+    api('/eval/cost-rollup'),    // 1
+    api('/eval/cost-per-feature?limit=50'), // 2
+    api('/eval/cost-per-role-daily'),       // 3
+    api('/eval/proposals'),      // 4
+    api('/eval/canary-trials'),  // 5
+    api('/eval/outcomes?limit=50'), // 6
+    api('/eval/recent-failures'),   // 7
+    api('/eval/stale-ucs'),      // 8
+    api('/eval/champions'),      // 9
+    api('/eval/swap-candidates'),// 10
+    api('/eval/breakers'),       // 11
+    api('/eval/tier/1'),         // 12
+    api('/eval/tier/2'),         // 13
+    api('/eval/tier/3'),         // 14
+    api('/health'),              // 15
+  ]);
+  renderOverview(res[0]);
+  drawBurndown(res[3], res[1] && res[1].cap_usd);
+  drawRolePie(res[3]);
+  if (res[1]) renderCostRollup(res[1]);
+  if (res[2]) { renderCpf(res[2]); drawCpfBar(res[2]); }
+  if (res[3]) renderCprd(res[3]);
+  if (res[4]) renderProposals(res[4]);
+  if (res[5]) renderCanaries(res[5]);
+  if (res[6]) renderOutcomes(res[6]);
+  if (res[7]) renderFailures(res[7]);
+  if (res[8]) renderStale(res[8]);
+  if (res[9]) renderChampions(res[9]);
+  if (res[10]) renderSwaps(res[10]);
+  if (res[11]) renderBreakers(res[11]);
+  renderTierTable(res[12], 'tier1-table');
+  renderTierTable(res[13], 'tier2-table');
+  renderTierTable(res[14], 'tier3-table');
+  drawTierHist(res[12], res[13], res[14]);
+  loadRuns();
+  if (res[15] && res[15].sha) {
+    document.getElementById('sha-tag').textContent = res[15].sha;
+    document.getElementById('footer-sha').textContent = res[15].sha;
+  }
+  document.getElementById('refresh-status').textContent = 'last refresh ' + new Date().toLocaleTimeString();
+}
+
+function stopRefresh() {
+  if (_refreshTimer) { clearInterval(_refreshTimer); _refreshTimer = null; }
+  document.getElementById('refresh-status').textContent = 'auto-refresh stopped';
+}
+
+(async function() {
+  var r = await fetch('/health').catch(function() { return null; });
+  if (r && r.status === 401 && !getToken()) { showAuth(); return; }
+  tick();
+  _refreshTimer = setInterval(tick, 30000);
+})();
+</script>
+</body>
+</html>
