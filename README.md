@@ -42,19 +42,26 @@ intent + design-system
 | Linux (Ubuntu/Debian) | [docs/INSTALL-LINUX.md](docs/INSTALL-LINUX.md) |
 | Windows | TODO — port from agent-mv pattern |
 
-5-step summary (after install):
+7-step summary (after install):
 
 ```bash
-ollama serve &                                         # 1. local models
-litellm --config infra/litellm.yaml --port 4000 &      # 2. proxy
-cp .env.example .env                                    # 3. fill keys (optional)
-./run.sh check                                          # 4. verify env
+./run.sh bootstrap                                      # 1. create devlog + seed UC-001..005
+./run.sh setup                                          # 2. pull Ollama models (~80GB)
+ollama serve &                                          # 3. local models
+litellm --config infra/litellm.yaml --port 4000 &       # 4. proxy
+cp .env.example .env                                    # 5. fill cloud keys (optional)
+./run.sh check                                          # 6. verify env
 ./run.sh pipeline \
     --intent "Dashboard analytics SaaS, dark mode, Tailwind, 4 KPI cards + chart" \
     --feature-id DEMO-001 \
-    --design-system design-system.example.json          # 5. render
+    --design-system design-system.example.json          # 7. render
 open out/DEMO-001/screenshot.png
 ```
+
+> **Hardware floor**: 32 GB RAM minimum (qwen3-coder:30b is 19 GB on its own;
+> co-loaded with deepseek-r1:14b = 28 GB). Test on the recommended hardware
+> before reporting issues. 16 GB Mac/Linux *will* run Ollama but will
+> swap-thrash on the 30B Executor.
 
 ## What runs out of the box
 

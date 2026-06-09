@@ -30,6 +30,7 @@ PY="${PYTHON:-python3}"
 
 case "$cmd" in
     setup)        bash infra/ollama-setup.sh ;;
+    bootstrap)    "$PY" scripts/bootstrap_devlog.py && "$PY" scripts/seed_ucs.py ;;
     check)        "$PY" scripts/check_env.py "$@" ;;
     pipeline)     "$PY" orchestrator/pipeline.py "$@" ;;
     audit)        "$PY" orchestrator/supervisor/audit.py "$@" ;;
@@ -49,6 +50,7 @@ case "$cmd" in
         echo ""
         echo "Commands:"
         echo "  setup        Install Ollama models (first run)"
+        echo "  bootstrap    Create devlog.sqlite + seed UC-001..005 (first run)"
         echo "  check        Verify environment"
         echo "  pipeline     Render a feature (FE files + screenshot)"
         echo "  audit        Daily audit (failures/stale/breakers/cost)"

@@ -79,13 +79,21 @@ cp .env.example .env
 # Edit như bước 6 INSTALL-MAC.md
 ```
 
-## Bước 7 — Verify environment
+## Bước 7 — Bootstrap devlog + seed UCs
+
+```bash
+./run.sh bootstrap
+```
+
+Tạo `logs/devlog.sqlite` (6 tables + 17 views) + seed UC-001..005 active + TC-001..005 RED.
+
+## Bước 8 — Verify environment
 
 ```bash
 ./run.sh check --verbose
 ```
 
-## Bước 8 — Khởi động services
+## Bước 9 — Khởi động services
 
 Cách 1 — terminal riêng (dev):
 ```bash
@@ -120,7 +128,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now uiux-litellm
 ```
 
-## Bước 9 — Smoke test
+## Bước 10 — Smoke test
 
 ```bash
 cd ~/dev/uiux && source venv/bin/activate
@@ -130,7 +138,7 @@ cd ~/dev/uiux && source venv/bin/activate
     --design-system design-system.example.json
 ```
 
-## Bước 10 — Setup cron
+## Bước 11 — Setup cron
 
 ```bash
 crontab -e

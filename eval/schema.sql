@@ -5,52 +5,64 @@
 
 -- ─── Core tables (PRESERVE — have live data) ────────────────────────────────
 
+-- The events shape MUST match orchestrator/lib/devlog.py:append() — it writes
+-- columns (ts, kind, actor, ref_type, ref_id, content). session_id is optional.
 CREATE TABLE IF NOT EXISTS events (
-    id      INTEGER PRIMARY KEY AUTOINCREMENT,
-    ts      TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-    kind    TEXT    NOT NULL,
-    actor   TEXT    NOT NULL DEFAULT '',
-    ref_id  TEXT    NOT NULL DEFAULT '',
-    content TEXT    NOT NULL DEFAULT '{}'
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id  INTEGER REFERENCES sessions(id),
+    ts          TEXT    NOT NULL,
+    kind        TEXT    NOT NULL,
+    actor       TEXT,
+    ref_type    TEXT,
+    ref_id      TEXT,
+    content     TEXT
 );
+CREATE INDEX IF NOT EXISTS idx_events_session ON events(session_id);
+CREATE INDEX IF NOT EXISTS idx_events_ref     ON events(ref_type, ref_id);
+CREATE INDEX IF NOT EXISTS idx_events_kind    ON events(kind);
 
 CREATE TABLE IF NOT EXISTS sessions (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     started_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     ended_at   TEXT,
-    actor      TEXT NOT NULL DEFAULT '',
-    meta       TEXT NOT NULL DEFAULT '{}'
+    summary    TEXT
 );
 
 CREATE TABLE IF NOT EXISTS use_cases (
     id            TEXT PRIMARY KEY,
     title         TEXT NOT NULL,
-    actor         TEXT NOT NULL DEFAULT '',
+    actor         TEXT,
+    preconditions TEXT,
+    main_flow     TEXT,
+    alt_flow      TEXT,
     status        TEXT NOT NULL DEFAULT 'draft',
-    preconditions TEXT NOT NULL DEFAULT '',
-    main_flow     TEXT NOT NULL DEFAULT '',
-    alt_flow      TEXT NOT NULL DEFAULT '',
-    created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-    updated_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    created_at    TEXT NOT NULL,
+    updated_at    TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS test_cases (
     id          TEXT PRIMARY KEY,
-    use_case_id TEXT NOT NULL REFERENCES use_cases(id),
+    use_case_id TEXT REFERENCES use_cases(id),
     title       TEXT NOT NULL,
-    steps       TEXT NOT NULL DEFAULT '',
-    expected    TEXT NOT NULL DEFAULT '',
-    status      TEXT NOT NULL DEFAULT 'draft',
-    created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    steps       TEXT,
+    expected    TEXT,
+    status      TEXT NOT NULL DEFAULT 'pending',
+    last_run_at TEXT,
+    last_result TEXT,
+    created_at  TEXT NOT NULL,
+    updated_at  TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS idx_test_cases_uc ON test_cases(use_case_id);
 
 CREATE TABLE IF NOT EXISTS test_runs (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
     test_case_id TEXT NOT NULL REFERENCES test_cases(id),
-    result       TEXT NOT NULL,  -- pass | fail | error
-    notes        TEXT NOT NULL DEFAULT '',
-    ran_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    session_id   INTEGER REFERENCES sessions(id),
+    ts           TEXT NOT NULL,
+    result       TEXT NOT NULL,
+    notes        TEXT
 );
+CREATE INDEX IF NOT EXISTS idx_test_runs_tc ON test_runs(test_case_id);
 
 -- ─── Views: drop before recreate so schema changes take effect ───────────────
 

@@ -71,7 +71,15 @@ cp .env.example .env
 #   GOOGLE_API_KEY=...
 ```
 
-## Bước 7 — Verify environment
+## Bước 7 — Bootstrap devlog + seed UCs
+
+```bash
+./run.sh bootstrap
+```
+
+Tạo `logs/devlog.sqlite` (6 tables + 17 views) + seed UC-001..005 active + TC-001..005 RED.
+
+## Bước 8 — Verify environment
 
 ```bash
 ./run.sh check --verbose
@@ -79,7 +87,7 @@ cp .env.example .env
 
 Tất cả `[ OK ]` trừ services chưa boot có thể `[WARN]`.
 
-## Bước 8 — Khởi động services
+## Bước 9 — Khởi động services
 
 **Terminal 1** (Ollama):
 ```bash
@@ -95,7 +103,7 @@ litellm --config infra/litellm.yaml --port 4000
 
 (Khi cần, ALL services có thể boot qua tmux/screen session — xem `docs/runbook.md` sau khi port.)
 
-## Bước 9 — Smoke test
+## Bước 10 — Smoke test
 
 ```bash
 cd ~/dev/uiux
@@ -113,7 +121,7 @@ Output ở `out/SMOKE-001/`:
 - `screenshot.png` — Playwright headless render
 - `critique.json` — Reviewer chấm
 
-## Bước 10 — Setup cron (autonomous Supervisor)
+## Bước 11 — Setup cron (autonomous Supervisor)
 
 ```bash
 crontab -e
